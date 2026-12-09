@@ -27,10 +27,17 @@ function parseShow(name, key) {
 
 const fmtDuration = (s) => `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}`;
 
-// Work out who presented a show from its Mixcloud title: known residents
-// first, then an explicit "w/ host" credit, then the leading name before
-// any episode number.
-function presenterOf(name) {
+// Shows whose presenter isn't clear from the title – exact slug fixes.
+const PRESENTER_OVERRIDES = {
+  "david-chit-shat-w-dave-and-fazz": "Dave and Fazz",
+};
+
+// Work out who presented a show from its Mixcloud title: explicit overrides
+// first, then known residents, then an explicit "w/ host" credit, then the
+// leading name before any episode number.
+function presenterOf(name, key) {
+  const fixed = PRESENTER_OVERRIDES[slugOf(key || "")];
+  if (fixed) return fixed;
   const t = (name || "").toLowerCase();
   for (const r of RESIDENTS) {
     if (r.match.some((m) => t.includes(m))) return r.name;
@@ -48,7 +55,7 @@ const slugify = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 function groupByPresenter(items) {
   const map = new Map();
   items.forEach((c) => {
-    const p = presenterOf(c.name);
+    const p = presenterOf(c.name, c.key);
     if (!map.has(p)) map.set(p, []);
     map.get(p).push(c);
   });
