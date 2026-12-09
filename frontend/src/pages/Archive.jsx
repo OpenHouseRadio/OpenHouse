@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Play, Pause } from "lucide-react";
 import { fmtDay, fmtDate } from "@/lib/player";
+import { RESIDENTS } from "@/lib/residents";
 import { MaskedLine, FadeIn, Reveal } from "@/components/Reveal";
 
 // Edit these to override what Mixcloud gives us.
@@ -25,6 +26,39 @@ function parseShow(name, key) {
 }
 
 const fmtDuration = (s) => `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}`;
+
+// Work out who presented a show from its Mixcloud title: known residents
+// first, then an explicit "w/ host" credit, then the leading name before
+// any episode number.
+function presenterOf(name) {
+  const t = (name || "").toLowerCase();
+  for (const r of RESIDENTS) {
+    if (r.match.some((m) => t.includes(m))) return r.name;
+  }
+  const withHost = name.match(/\s+w\/\s+|\s+with\s+|–/i);
+  if (withHost) return name.slice(withHost.index + withHost[0].length).trim();
+  const lead = (name || "").split(/\s+-\s+/)[0].trim();
+  const cleaned = lead.replace(/[\s-]*\d+$/, "").trim();
+  return cleaned || "Other";
+}
+
+const slugify = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
+// Group by presenter (A–Z), newest show first inside each group.
+function groupByPresenter(items) {
+  const map = new Map();
+  items.forEach((c) => {
+    const p = presenterOf(c.name);
+    if (!map.has(p)) map.set(p, []);
+    map.get(p).push(c);
+  });
+  return [...map.entries()]
+    .map(([presenter, shows]) => ({
+      presenter,
+      shows: shows.sort((a, b) => new Date(b.created_time) - new Date(a.created_time)),
+    }))
+    .sort((a, b) => a.presenter.localeCompare(b.presenter));
+}
 
 export default function Archive() {
   const [items, setItems] = useState([]);
@@ -99,89 +133,110 @@ export default function Archive() {
       </div>
 
       <div className="mx-auto mt-14 max-w-[1600px] px-4 sm:px-8 md:mt-20" data-testid="archive-list">
-        {items.map((show, i) => {
-          const { title, host } = parseShow(show.name, show.key);
-          const open = openKey === show.key;
-          return (
-            <Reveal key={show.key} delay={Math.min(i * 0.05, 0.25)} y={16}>
-              <div className="border-t border-ink/15">
-                <button
-                  onClick={() => setOpenKey(open ? null : show.key)}
-                  aria-expanded={open}
-                  data-testid={`archive-row-${i}`}
-                  className="group block w-full py-6 text-left md:grid md:grid-cols-[120px_1fr_180px_150px_80px] md:items-center md:gap-x-8 md:py-8"
+        {groupByPresenter(items).map((group, gi) => (
+          <section
+            key={group.presenter}
+            className={gi === 0 ? "" : "mt-16"}
+            data-testid={`archive-group-${slugify(group.presenter)}`}
+          >
+            <Reveal>
+              <div className="flex items-baseline justify-between gap-4 border-t border-ink/15 pt-5">
+                <h2
+                  className="font-display text-2xl font-bold tracking-tight md:text-4xl"
+                  data-testid={`archive-group-title-${slugify(group.presenter)}`}
                 >
-                  <span className="flex items-center gap-4">
-                    <span
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-colors duration-300 ${
-                        open
-                          ? "border-sagedeep text-sagedeep"
-                          : "border-ink/25 text-ink group-hover:border-sagedeep group-hover:text-sagedeep"
-                      }`}
-                      data-testid={`archive-play-icon-${i}`}
-                    >
-                      {open ? (
-                        <Pause className="h-3.5 w-3.5 fill-current" />
-                      ) : (
-                        <Play className="h-3.5 w-3.5 fill-current" />
-                      )}
-                    </span>
-                    <span className="flex items-center gap-2 text-xs uppercase tracking-[0.3em] text-ink/60">
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                  </span>
-                  <span
-                    className={`mt-1 block font-display text-[26px] font-bold leading-tight tracking-tight transition-colors duration-300 group-hover:text-sagedeep md:mt-0 md:text-[32px] ${
-                      open ? "text-sagedeep" : ""
-                    }`}
-                  >
-                    {title}
-                  </span>
-                  <span className="mt-1 block text-base text-ink/70 md:mt-0">{host}</span>
-                  <span className="mt-3 block text-xs uppercase tracking-[0.2em] text-inksoft md:mt-0">
-                    {fmtDay(show.created_time)} {fmtDate(show.created_time)}
-                  </span>
-                  <span className="mt-1 block text-xs uppercase tracking-[0.2em] text-inksoft md:mt-0 md:text-right">
-                    {fmtDuration(show.audio_length)}
-                  </span>
-                </button>
-                {open && (
-                  <div className="pb-6 md:pl-[120px]" data-testid="archive-player">
-                    <div className="flex items-start gap-5">
-                      {(show.pictures?.extra_large || show.pictures?.large) && (
-                        <img
-                          src={show.pictures.extra_large || show.pictures.large}
-                          alt={title}
-                          className="w-20 shrink-0 object-cover md:w-28"
-                          data-testid={`archive-artwork-${i}`}
-                        />
-                      )}
-                      <div className="flex-1">
-                        <iframe
-                          src={`https://www.mixcloud.com/widget/iframe/?hide_cover=1&light=1&feed=${encodeURIComponent(show.key)}`}
-                          width="100%"
-                          height="60"
-                          title={`Play ${title}`}
-                          allow="autoplay"
-                          className="border-0"
-                        />
-                        <a
-                          href={show.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          data-testid={`archive-mixcloud-link-${i}`}
-                          className="link-underline mt-3 inline-block text-[10px] uppercase tracking-[0.25em] text-inksoft transition-colors duration-300 hover:text-ink"
-                        >
-                          Trouble playing? Open in Mixcloud
-                        </a>
-                      </div>
-                    </div>
-                  </div>
-                )}
+                  {group.presenter}
+                </h2>
+                <span className="shrink-0 text-[10px] uppercase tracking-[0.2em] text-inksoft">
+                  {group.shows.length} {group.shows.length === 1 ? "show" : "shows"}
+                </span>
               </div>
             </Reveal>
-          );
-        })}
+            {group.shows.map((show, i) => {
+              const { title, host } = parseShow(show.name, show.key);
+              const open = openKey === show.key;
+              return (
+                <Reveal key={show.key} delay={Math.min(i * 0.05, 0.25)} y={16}>
+                  <div className="border-t border-ink/15">
+                    <button
+                      onClick={() => setOpenKey(open ? null : show.key)}
+                      aria-expanded={open}
+                      data-testid={`archive-row-${gi}-${i}`}
+                      className="group block w-full py-6 text-left md:grid md:grid-cols-[120px_1fr_180px_150px_80px] md:items-center md:gap-x-8 md:py-8"
+                    >
+                      <span className="flex items-center gap-4">
+                        <span
+                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-colors duration-300 ${
+                            open
+                              ? "border-sagedeep text-sagedeep"
+                              : "border-ink/25 text-ink group-hover:border-sagedeep group-hover:text-sagedeep"
+                          }`}
+                          data-testid={`archive-play-icon-${gi}-${i}`}
+                        >
+                          {open ? (
+                            <Pause className="h-3.5 w-3.5 fill-current" />
+                          ) : (
+                            <Play className="h-3.5 w-3.5 fill-current" />
+                          )}
+                        </span>
+                        <span className="flex items-center gap-2 text-xs uppercase tracking-[0.3em] text-ink/60">
+                          {String(i + 1).padStart(2, "0")}
+                        </span>
+                      </span>
+                      <span
+                        className={`mt-1 block font-display text-[26px] font-bold leading-tight tracking-tight transition-colors duration-300 group-hover:text-sagedeep md:mt-0 md:text-[32px] ${
+                          open ? "text-sagedeep" : ""
+                        }`}
+                      >
+                        {title}
+                      </span>
+                      <span className="mt-1 block text-base text-ink/70 md:mt-0">{host}</span>
+                      <span className="mt-3 block text-xs uppercase tracking-[0.2em] text-inksoft md:mt-0">
+                        {fmtDay(show.created_time)} {fmtDate(show.created_time)}
+                      </span>
+                      <span className="mt-1 block text-xs uppercase tracking-[0.2em] text-inksoft md:mt-0 md:text-right">
+                        {fmtDuration(show.audio_length)}
+                      </span>
+                    </button>
+                    {open && (
+                      <div className="pb-6 md:pl-[120px]" data-testid="archive-player">
+                        <div className="flex items-start gap-5">
+                          {(show.pictures?.extra_large || show.pictures?.large) && (
+                            <img
+                              src={show.pictures.extra_large || show.pictures.large}
+                              alt={title}
+                              className="w-20 shrink-0 object-cover md:w-28"
+                              data-testid={`archive-artwork-${gi}-${i}`}
+                            />
+                          )}
+                          <div className="flex-1">
+                            <iframe
+                              src={`https://www.mixcloud.com/widget/iframe/?hide_cover=1&light=1&feed=${encodeURIComponent(show.key)}`}
+                              width="100%"
+                              height="60"
+                              title={`Play ${title}`}
+                              allow="autoplay"
+                              className="border-0"
+                            />
+                            <a
+                              href={show.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              data-testid={`archive-mixcloud-link-${gi}-${i}`}
+                              className="link-underline mt-3 inline-block text-[10px] uppercase tracking-[0.25em] text-inksoft transition-colors duration-300 hover:text-ink"
+                            >
+                              Trouble playing? Open in Mixcloud
+                            </a>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </Reveal>
+              );
+            })}
+          </section>
+        ))}
         <div className="border-t border-ink/15" />
 
         {loading && (
