@@ -220,12 +220,23 @@ export default function Archive() {
                           {String(i + 1).padStart(2, "0")}
                         </span>
                       </span>
-                      <span
-                        className={`mt-1 block font-display text-[26px] font-bold leading-tight tracking-tight transition-colors duration-300 group-hover:text-sagedeep md:mt-0 md:text-[32px] ${
-                          open ? "text-sagedeep" : ""
-                        }`}
-                      >
-                        {title}
+                      <span className="mt-2 flex items-center gap-4 md:mt-0">
+                        {(show.pictures?.medium || show.pictures?.large) && (
+                          <img
+                            src={show.pictures.medium || show.pictures.large}
+                            alt=""
+                            loading="lazy"
+                            className="h-14 w-14 shrink-0 border border-line object-cover"
+                            data-testid={`archive-thumb-${gi}-${i}`}
+                          />
+                        )}
+                        <span
+                          className={`block min-w-0 font-display text-[26px] font-bold leading-tight tracking-tight transition-colors duration-300 group-hover:text-sagedeep md:text-[32px] ${
+                            open ? "text-sagedeep" : ""
+                          }`}
+                        >
+                          {title}
+                        </span>
                       </span>
                       <span className="mt-1 block text-base text-ink/70 md:mt-0">{host}</span>
                       <span className="mt-3 block text-xs uppercase tracking-[0.2em] text-inksoft md:mt-0">
