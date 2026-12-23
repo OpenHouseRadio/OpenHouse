@@ -10,6 +10,9 @@ import Nav, { INSTAGRAM_URL, CONTACT_EMAIL, DISCORD_URL, WHATSAPP_URL } from "@/
 import Footer from "@/components/Footer";
 import PlayerBar from "@/components/PlayerBar";
 import Chatroom from "@/components/Chatroom";
+import Snowfall from "@/components/Snowfall";
+import SantaHat from "@/components/SantaHat";
+import { CHRISTMAS } from "@/lib/theme";
 import Marquee from "@/components/Marquee";
 import { MaskedLine, FadeIn, Reveal } from "@/components/Reveal";
 import { RadioDoodle, DoorDoodle, CalendarDoodle } from "@/components/Doodle";
@@ -79,13 +82,21 @@ function Hero() {
 
         <div className="relative hidden items-center justify-center lg:col-span-4 lg:flex">
           <FadeIn delay={0.5} className="relative w-full">
-            <motion.img
-              src="/open-house-mark-tight.png"
-              alt="Hand-drawn Open House mark – a little house with an open door"
-              style={{ y: imgY }}
-              className="mx-auto w-full max-w-md object-contain sm:max-w-lg lg:max-w-xl"
-              data-testid="hero-image"
-            />
+            <div className="relative mx-auto w-full max-w-md sm:max-w-lg lg:max-w-xl">
+              <motion.img
+                src="/open-house-mark-tight.png"
+                alt="Hand-drawn Open House mark – a little house with an open door"
+                style={{ y: imgY }}
+                className="w-full object-contain"
+                data-testid="hero-image"
+              />
+              {CHRISTMAS && (
+                <SantaHat
+                  className="absolute -rotate-12"
+                  style={{ top: "2%", left: "35%", width: "28%" }}
+                />
+              )}
+            </div>
             <motion.div
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -602,6 +613,7 @@ function App() {
           <Footer />
           <PlayerBar />
           <Chatroom />
+          <Snowfall />
         </BrowserRouter>
       </PlayerProvider>
     </div>

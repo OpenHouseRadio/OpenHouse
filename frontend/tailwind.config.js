@@ -1,4 +1,8 @@
 /** @type {import('tailwindcss').Config} */
+// CHRISTMAS PALETTE — set to false after Christmas to revert the colours
+// (also flip CHRISTMAS in src/lib/theme.js for the decorations).
+const CHRISTMAS = true;
+
 module.exports = {
     darkMode: ["class"],
     content: [
@@ -17,10 +21,10 @@ module.exports = {
                 surface: '#F5EEDF',
                 ink: '#1C1C1A',
                 inksoft: '#6B6A66',
-                sage: '#C67656',
-                sagedeep: '#A85D40',
+                sage: CHRISTMAS ? '#BE4436' : '#C67656',
+                sagedeep: CHRISTMAS ? '#A83727' : '#A85D40',
                 line: '#EAE2D2',
-                coal: '#252523',
+                coal: CHRISTMAS ? '#1E3327' : '#252523',
                 background: 'hsl(var(--background))',
                 foreground: 'hsl(var(--foreground))',
                 card: {

@@ -3,6 +3,8 @@ import { Link, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Play, Pause, Instagram, Mail } from "lucide-react";
 import { usePlayer } from "../lib/player";
+import { CHRISTMAS } from "../lib/theme";
+import FairyLights from "./FairyLights";
 
 export const INSTAGRAM_URL = "https://www.instagram.com/openhouse_radio";
 export const CONTACT_EMAIL = "david@openhouseradio.co.uk";
@@ -124,6 +126,9 @@ export default function Nav() {
             </button>
           </div>
         </div>
+        {CHRISTMAS && (
+          <FairyLights className="pointer-events-none absolute inset-x-0 -bottom-[13px] h-[26px] w-full" />
+        )}
       </header>
 
       <AnimatePresence>
