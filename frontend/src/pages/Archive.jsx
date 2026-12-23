@@ -123,6 +123,13 @@ export default function Archive() {
     return () => obs.disconnect();
   }, [items.length]);
 
+  const groups = groupByPresenter(items);
+
+  const jumpTo = (e, id) => {
+    e.preventDefault();
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+  };
+
   return (
     <div data-testid="archive-page" className="pb-20 md:pb-32">
       <div className="mx-auto max-w-[1600px] px-4 pt-32 sm:px-8 md:pt-44">
@@ -137,13 +144,36 @@ export default function Archive() {
             Shows that already happened. Still worth your time.
           </p>
         </FadeIn>
+        {groups.length > 1 && (
+          <FadeIn delay={0.55}>
+            <nav className="mt-10" data-testid="presenter-index" aria-label="Jump to a presenter">
+              <p className="text-xs uppercase tracking-[0.25em] text-inksoft">By presenter</p>
+              <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
+                {groups.map((g) => (
+                  <li key={g.presenter}>
+                    <a
+                      href={`#presenter-${slugify(g.presenter)}`}
+                      onClick={(e) => jumpTo(e, `presenter-${slugify(g.presenter)}`)}
+                      data-testid={`presenter-link-${slugify(g.presenter)}`}
+                      className="link-underline text-sm uppercase tracking-[0.15em] text-ink transition-colors duration-300 hover:text-sagedeep"
+                    >
+                      {g.presenter}
+                      <span className="text-inksoft"> ({g.shows.length})</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </FadeIn>
+        )}
       </div>
 
       <div className="mx-auto mt-14 max-w-[1600px] px-4 sm:px-8 md:mt-20" data-testid="archive-list">
-        {groupByPresenter(items).map((group, gi) => (
+        {groups.map((group, gi) => (
           <section
             key={group.presenter}
-            className={gi === 0 ? "" : "mt-16"}
+            id={`presenter-${slugify(group.presenter)}`}
+            className={`${gi === 0 ? "" : "mt-16"} scroll-mt-28`}
             data-testid={`archive-group-${slugify(group.presenter)}`}
           >
             <Reveal>
